@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Varnovya Comic PDF Maker (Offline)</title>
+  <link rel="icon" type="image/png" href="varnovya.png" />
+  <style>
+    :root {
+      --bg: #070a12;
+      --surface: #121828;
+      --surface-2: #182136;
+      --border: #25314d;
+      --accent: #2575fc;
+      --accent-bright: #00d4ff;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 48px;
+      line-height: 1.5;
+    }
+
+    .wrap { max-width: 700px; margin: 0 auto; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      object-fit: cover;
+      background: #000;
+    }
+
+    .header h1 { font-size: 1.2rem; font-weight: 900; }
+    .header p { font-size: 0.78rem; color: var(--muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .upload-box {
+      border: 2px dashed var(--accent);
+      background: rgba(37, 117, 252, 0.08);
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      display: block;
+    }
+
+    .upload-box input { display: none; }
+    .upload-title { font-weight: 800; font-size: 1rem; color: var(--accent-bright); margin-bottom: 4px; }
+    .upload-sub { font-size: 0.8rem; color: var(--muted); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent-bright);
+      background: rgba(0, 212, 255, 0.12);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      padding: 13px 16px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; }
+    .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+
+    .file-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+    }
+
+    .file-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-num {
+      font-weight: 800;
+      color: var(--accent-bright);
+      min-width: 26px;
+    }
+
+    .mini-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+      transition: width 0.15s ease;
+    }
+
+    .status-text { font-size: 0.8rem; color: var(--muted); }
+    .done-box {
+      display: none;
+      margin-top: 12px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .done-box strong { color: #86efac; display: block; margin-bottom: 8px; font-size: 0.9rem; }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <img src="varnovya.png" alt="Varnovya" onerror="this.style.display='none'" />
+      <div>
+        <h1>Varnovya Comic PDF Maker</h1>
+        <p>100% Private Browser Tool • Zero Upload • Zero White Margins</p>
+      </div>
+    </div>
+
+    <!-- STEP 1: SELECT IMAGES -->
+    <div class="card">
+      <label class="upload-box">
+        <input type="file" id="file-input" accept="image/*" multiple />
+        <div class="upload-title">+ Tap to Select All Comic Pages (PNG / JPG)</div>
+        <div class="upload-sub">Ek hi baar mein sabhi 61 pages select kar sakte hain</div>
+      </label>
+
+      <div style="margin-top:14px;">
+        <label class="field-label" for="pdf-name">PDF File Name</label>
+        <input type="text" id="pdf-name" value="Varnovya-Episode-1" placeholder="e.g. Garunman-Ep1-HI" />
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="width-select">Sharpness / Width (2:3 Auto)</label>
+          <select id="width-select">
+            <option value="1200" selected>1200 px — Best Balance (Recommended)</option>
+            <option value="1400">1400 px — Ultra HD (Thoda bada size)</option>
+            <option value="1080">1080 px — Fast Load (Mobile Optimized)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="quality-range">Image Quality (Text Sharpness)</label>
+          <div class="range-row">
+            <input type="range" id="quality-range" min="75" max="95" value="88" />
+            <span class="badge" id="quality-val">88%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: PAGE ORDER -->
+    <div class="card" id="list-card" style="display:none;">
+      <div class="stats-bar">
+        <div>
+          <strong id="page-count">0 Pages</strong>
+          <span style="font-size:0.78rem;color:var(--muted);" id="orig-size"></span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="sortNatural()">Sort 00→60</button>
+          <button type="button" class="btn" onclick="reverseOrder()">Reverse</button>
+          <button type="button" class="btn btn-danger" onclick="clearAll()">Clear</button>
+        </div>
+      </div>
+      <div class="status-text">Note: Page #1 sabse upar (Cover) hona chahiye. Zaroorat ho toh ↑ ↓ ya Top button se order theek karein.</div>
+      <div class="file-list" id="file-list"></div>
+    </div>
+
+    <!-- STEP 3: BUILD PDF -->
+    <div class="card">
+      <button type="button" id="build-btn" class="btn-primary" disabled onclick="buildPdf()">
+        Create Sharp Comic PDF
+      </button>
+
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="status-text" id="status-text">Starting...</div>
+      </div>
+
+      <div class="done-box" id="done-box">
+        <strong id="done-summary">PDF Ready!</strong>
+        <a id="download-link" class="btn btn-ok" style="display:inline-block;text-decoration:none;" download>
+          Download PDF Again
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+    let lastBlobUrl = null;
+
+    const fileInput = document.getElementById("file-input");
+    const qualityRange = document.getElementById("quality-range");
+    const qualityVal = document.getElementById("quality-val");
+    const buildBtn = document.getElementById("build-btn");
+
+    qualityRange.addEventListener("input", () => {
+      qualityVal.textContent = qualityRange.value + "%";
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const incoming = Array.from(e.target.files || []);
+      if (!incoming.length) return;
+      selectedFiles = selectedFiles.concat(incoming);
+      sortNatural();
+      fileInput.value = "";
+    });
+
+    function sortNatural() {
+      selectedFiles.sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+      );
+      renderList();
+    }
+
+    function reverseOrder() {
+      selectedFiles.reverse();
+      renderList();
+    }
+
+    function clearAll() {
+      selectedFiles = [];
+      renderList();
+      document.getElementById("done-box").style.display = "none";
+      document.getElementById("progress-wrap").style.display = "none";
+    }
+
+    function moveItem(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= selectedFiles.length) return;
+      const temp = selectedFiles[index];
+      selectedFiles[index] = selectedFiles[target];
+      selectedFiles[target] = temp;
+      renderList();
+    }
+
+    function moveTop(index) {
+      if (index <= 0) return;
+      const [item] = selectedFiles.splice(index, 1);
+      selectedFiles.unshift(item);
+      renderList();
+    }
+
+    function removeItem(index) {
+      selectedFiles.splice(index, 1);
+      renderList();
+    }
+
+    function formatMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function renderList() {
+      const card = document.getElementById("list-card");
+      const listEl = document.getElementById("file-list");
+      const countEl = document.getElementById("page-count");
+      const sizeEl = document.getElementById("orig-size");
+
+      if (!selectedFiles.length) {
+        card.style.display = "none";
+        buildBtn.disabled = true;
+        return;
+      }
+
+      card.style.display = "block";
+      buildBtn.disabled = false;
+
+      const totalBytes = selectedFiles.reduce((sum, f) => sum + f.size, 0);
+      countEl.textContent = `${selectedFiles.length} Pages Selected`;
+      sizeEl.textContent = ` (Original: ${formatMB(totalBytes)})`;
+
+      listEl.innerHTML = selectedFiles.map((f, idx) => `
+        <div class="file-item">
+          <span class="file-num">#${idx + 1}</span>
+          <span class="file-name" title="${f.name.replace(/"/g, "&quot;")}">${f.name.replace(/</g, "&lt;")}</span>
+          <div class="mini-btns">
+            ${idx > 0 ? `<button type="button" class="mini-btn" onclick="moveTop(${idx})">Top</button>` : ""}
+            <button type="button" class="mini-btn" onclick="moveItem(${idx}, -1)">↑</button>
+            <button type="button" class="mini-btn" onclick="moveItem(${idx}, 1)">↓</button>
+            <button type="button" class="mini-btn" onclick="removeItem(${idx})">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /* Compress 1 image sequentially on a single reused canvas (safe for mobile RAM) */
+    const workCanvas = document.createElement("canvas");
+    const workCtx = workCanvas.getContext("2d", { alpha: false });
+
+    function compressImageToJpeg(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const origW = img.naturalWidth || img.width;
+            const origH = img.naturalHeight || img.height;
+            const scale = origW > maxWidth ? maxWidth / origW : 1;
+            const w = Math.max(1, Math.round(origW * scale));
+            const h = Math.max(1, Math.round(origH * scale));
+
+            workCanvas.width = w;
+            workCanvas.height = h;
+            workCtx.fillStyle = "#ffffff";
+            workCtx.fillRect(0, 0, w, h);
+            workCtx.imageSmoothingEnabled = true;
+            workCtx.imageSmoothingQuality = "high";
+            workCtx.drawImage(img, 0, 0, w, h);
+
+            URL.revokeObjectURL(objUrl);
+
+            workCanvas.toBlob((blob) => {
+              if (!blob) return reject(new Error("Compression failed"));
+              blob.arrayBuffer().then((buf) => {
+                resolve({ bytes: new Uint8Array(buf), width: w, height: h });
+              }).catch(reject);
+            }, "image/jpeg", quality);
+          } catch (err) {
+            URL.revokeObjectURL(objUrl);
+            reject(err);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error("Could not read image: " + file.name));
+        };
+        img.src = objUrl;
+      });
+    }
+
+    /* Zero-dependency PDF 1.4 binary builder (Exact 2:3 page size, zero margins) */
+    function assemblePdf(pages) {
+      const encoder = new TextEncoder();
+      const parts = [];
+      let offset = 0;
+
+      function pushBytes(u8) {
+        parts.push(u8);
+        offset += u8.length;
+      }
+
+      function pushStr(str) {
+        pushBytes(encoder.encode(str));
+      }
+
+      // PDF Header + Binary Marker
+      pushStr("%PDF-1.4\n");
+      pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+      const totalObjs = 2 + pages.length * 3;
+      const offsets = new Array(totalObjs + 1);
+
+      // 1: Catalog
+      offsets[1] = offset;
+      pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+      // 2: Pages Tree
+      const kids = pages.map((_, i) => `${5 + i * 3} 0 R`).join(" ");
+      offsets[2] = offset;
+      pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+
+      // Each page = Image XObject + Content Stream + Page Object
+      pages.forEach((p, i) => {
+        const imgId = 3 + i * 3;
+        const contentId = 4 + i * 3;
+        const pageId = 5 + i * 3;
+
+        const ptW = +(p.width * 0.5).toFixed(2);
+        const ptH = +(p.height * 0.5).toFixed(2);
+
+        offsets[imgId] = offset;
+        pushStr(
+          `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`
+        );
+        pushBytes(p.bytes);
+        pushStr("\nendstream\nendobj\n");
+
+        const contentStr = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im0 Do\nQ\n`;
+        const contentBytes = encoder.encode(contentStr);
+        offsets[contentId] = offset;
+        pushStr(`${contentId} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+        pushBytes(contentBytes);
+        pushStr("endstream\nendobj\n");
+
+        offsets[pageId] = offset;
+        pushStr(
+          `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] ` +
+          `/Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`
+        );
+      });
+
+      // XREF Table
+      const xrefStart = offset;
+      pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+      for (let id = 1; id <= totalObjs; id++) {
+        pushStr(String(offsets[id]).padStart(10, "0") + " 00000 n \n");
+      }
+
+      // Trailer
+      pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+      return new Blob(parts, { type: "application/pdf" });
+    }
+
+    async function buildPdf() {
+      if (!selectedFiles.length) return;
+
+      const maxWidth = parseInt(document.getElementById("width-select").value, 10) || 1200;
+      const quality = (parseInt(qualityRange.value, 10) || 88) / 100;
+      const rawName = (document.getElementById("pdf-name").value || "Varnovya-Comic").trim();
+      const fileName = rawName.toLowerCase().endsWith(".pdf") ? rawName : rawName + ".pdf";
+
+      const progressWrap = document.getElementById("progress-wrap");
+      const progressFill = document.getElementById("progress-fill");
+      const statusText = document.getElementById("status-text");
+      const doneBox = document.getElementById("done-box");
+
+      buildBtn.disabled = true;
+      doneBox.style.display = "none";
+      progressWrap.style.display = "block";
+      progressFill.style.width = "0%";
+
+      const processedPages = [];
+      const origTotal = selectedFiles.reduce((s, f) => s + f.size, 0);
+
+      try {
+        for (let i = 0; i < selectedFiles.length; i++) {
+          statusText.textContent = `Compressing page ${i + 1} of ${selectedFiles.length}...`;
+          const pageData = await compressImageToJpeg(selectedFiles[i], maxWidth, quality);
+          processedPages.push(pageData);
+          progressFill.style.width = Math.round(((i + 1) / selectedFiles.length) * 92) + "%";
+          await new Promise((r) => setTimeout(r, 15));
+        }
+
+        statusText.textContent = "Packing final PDF file...";
+        await new Promise((r) => setTimeout(r, 30));
+
+        const pdfBlob = assemblePdf(processedPages);
+        progressFill.style.width = "100%";
+        statusText.textContent = "Complete!";
+
+        if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+        lastBlobUrl = URL.createObjectURL(pdfBlob);
+
+        const dlLink = document.getElementById("download-link");
+        dlLink.href = lastBlobUrl;
+        dlLink.download = fileName;
+
+        document.getElementById("done-summary").textContent =
+          `${fileName} Ready! (${formatMB(origTotal)} → ${formatMB(pdfBlob.size)})`;
+        doneBox.style.display = "block";
+
+        // Auto-trigger download
+        dlLink.click();
+      } catch (err) {
+        statusText.textContent = "Error: " + (err.message || "Please try again.");
+      } finally {
+        buildBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
